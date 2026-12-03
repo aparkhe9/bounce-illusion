@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Do they bounce?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #e4e5e6; --ink: #16191c; --muted: #545a61; --rule: #b9bdc2;
+    --band: #75797f; --band-ink: #f4f4f2; --band-muted: #d5d7d9; --disc: #f2f2f0;
+    --sodium: #f2c230; --key: #ffffff;
+    color-scheme: light; box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #222528; --ink: #e8e9ea; --muted: #a7adb3; --rule: #464b51; --key: #2c3034; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #222528; --ink: #e8e9ea; --muted: #a7adb3; --rule: #464b51; --key: #2c3034; color-scheme: dark; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: "Barlow", "Helvetica Neue", Arial, sans-serif; font-size: 17px; line-height: 1.45; }
+
+  .band { background: var(--band); color: var(--band-ink); }
+  .band-inner { max-width: 1180px; margin: 0 auto; padding: 18px 20px 14px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .top h1 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: clamp(34px, 5vw, 56px); line-height: 1; margin: 0; letter-spacing: 0.005em; }
+  .top nav a { color: var(--band-muted); text-decoration: none; margin-left: 18px; font-weight: 500; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+  .top nav a[aria-current="page"] { color: var(--band-ink); border-bottom-color: var(--sodium); }
+  canvas { display: block; width: 100%; aspect-ratio: 16 / 7; margin-top: 10px; }
+  .timeline { position: relative; height: 40px; margin-top: 4px; }
+  .timeline .track { position: absolute; left: 0; right: 0; top: 16px; height: 1px; background: var(--band-muted); }
+  .timeline .mark { position: absolute; transform: translateX(-50%); }
+  .timeline .overlap { top: 4px; width: 1px; height: 26px; background: var(--band-ink); }
+  .timeline .clack { top: 9px; width: 8px; height: 14px; background: var(--sodium); }
+  .timeline .tone { top: 9px; width: 8px; height: 14px; border: 2px solid var(--sodium); }
+  .timeline .head { position: absolute; top: 0; height: 34px; border-left: 2px dotted var(--band-ink); }
+  .timeline .lbl { position: absolute; top: 24px; font-size: 13px; color: var(--band-muted); transform: translateX(-50%); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 56px; }
+  .lede { max-width: 60ch; margin: 0 0 22px; color: var(--muted); font-size: 18px; }
+  h2 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: 26px; margin: 26px 0 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .keys.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  button.k { font: inherit; text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start;
+    background: var(--key); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 4px; padding: 14px 16px; cursor: pointer; }
+  button.k .cap { grid-row: span 2; font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 22px; width: 38px; height: 38px;
+    display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--page); }
+  button.k b { font-weight: 600; font-size: 19px; }
+  button.k span.d { color: var(--muted); font-size: 15px; }
+  button.k.big b { font-size: 24px; }
+  button.k.on { box-shadow: inset 0 0 0 3px var(--sodium); }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--sodium); outline-offset: 2px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin-top: 18px; color: var(--muted); font-size: 15px; }
+  .tools button:not(.plain) { font: inherit; background: none; border: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
+  .tools label { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); }
+  .respond { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .respond button.k { min-width: 240px; }
+  .status { color: var(--muted); margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 600; }
+  .bar { height: 12px; background: var(--sodium); min-width: 2px; }
+  .table-scroll { overflow-x: auto; }
+  .hidden { display: none !important; }
+  .plain { font: inherit; border: 1.5px solid var(--ink); background: var(--key); color: var(--ink); border-radius: 4px; padding: 10px 18px; cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="band-inner">
+    <div class="top">
+      <h1>Do they bounce?</h1>
+      <nav aria-label="Sections"><a href="#demo" id="nav-demo">Demo</a><a href="#experiment" id="nav-experiment">Experiment</a></nav>
+    </div>
+    <canvas id="cv" aria-label="Two identical discs moving toward each other"></canvas>
+    <div class="timeline hidden" id="tl" aria-hidden="true"></div>
+  </div>
+</div>
+
+<main>
+  <!-- ===== DEMO ===== -->
+  <section id="view-demo">
+    <p class="lede">Two identical discs slide toward each other, overlap and carry on. The picture alone can’t tell you whether they passed through each other or bounced off. Watch clip A, then clip B.</p>
+    <div class="keys two">
+      <button class="k big" data-clip="A"><span class="cap">A</span><b>Clip A</b><span class="d">No sound</span></button>
+      <button class="k big" data-clip="B"><span class="cap">B</span><b>Clip B</b><span class="d">A collision click at the moment they overlap</span></button>
+    </div>
+
+    <h2>Change the click</h2>
+    <div class="keys">
+      <button class="k" data-clip="late"><span class="cap">1</span><b>Click 0.8 s late</b><span class="d">Is timing what matters?</span></button>
+      <button class="k" data-clip="same"><span class="cap">2</span><b>Click inside a rhythm of clicks</b><span class="d">Does it still sound like its own event?</span></button>
+    </div>
+    <div class="tools">
+      <button id="soundCheck">Sound check (S)</button>
+      <label><input type="checkbox" id="showTl"> Show when each sound plays (T)</label>
+    </div>
+  </section>
+
+  <!-- ===== EXPERIMENT ===== -->
+  <section id="view-experiment" class="hidden">
+    <div id="exp-intro">
+      <p class="lede">10 short clips. After each one, say whether the discs bounced off each other or passed through each other. Some clips have sounds, some don’t. There are no right answers.</p>
+      <button class="plain" id="expStart">Start the 10 clips</button>
+    </div>
+    <div id="exp-run" class="hidden">
+      <div class="respond">
+        <button class="k big" id="ansB" disabled><span class="cap">B</span><b>Bounced</b><span class="d">They hit and turned back</span></button>
+        <button class="k big" id="ansP" disabled><span class="cap">P</span><b>Passed through</b><span class="d">They kept going</span></button>
+      </div>
+      <p class="status" id="exp-progress"></p>
+    </div>
+    <div id="exp-results" class="hidden">
+      <p class="lede" id="exp-summary"></p>
+      <div class="table-scroll"><table id="exp-table"></table></div>
+      <div class="tools">
+        <button class="plain" id="copyRes">Copy results</button>
+        <button id="expAgain">Run again</button>
+        <span id="copy-msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- timing ---------- */
+const DUR = 2.4, TC = DUR / 2, LEAD = 0.5, HOLD = 0.35;
+const FLANKS = [-0.6, -0.3, 0.3, 0.6];          // extra sounds around the main click (s)
+const CLIPS = {
+  A:    { sound: false },
+  B:    { sound: true, offset: 0,   context: 'none' },
+  late: { sound: true, offset: 0.8, context: 'none' },
+  same: { sound: true, offset: 0,   context: 'clicks' },
+};
+// 10 clips: the main comparison (no sound vs. click at the overlap) gets 3 each, the two tests get 2 each
+const CONDITIONS = [
+  { id: 'A',    label: 'No sound',                        reps: 3 },
+  { id: 'B',    label: 'Click at the overlap',            reps: 3 },
+  { id: 'late', label: 'Click 0.8 s late',                reps: 2 },
+  { id: 'same', label: 'Click inside a rhythm of clicks', reps: 2 },
+];
+
+/* ---------- sound ---------- */
+let ac = null, out = null, noise = null;
+function audio() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;
+    out = ac.createGain(); out.gain.value = 0.9; out.connect(comp).connect(ac.destination);
+    noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.08), ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function env(g, when, peak, attack, decay) {
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(peak, when + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + attack + decay);
+}
+// Collision click: a sharp noise crack + a short hard "tock" ring + a small body thump
+function clack(when) {
+  const a = audio();
+  const n = a.createBufferSource(); n.buffer = noise;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 1.4;
+  const gn = a.createGain(); env(gn, when, 1.0, 0.001, 0.035);
+  n.connect(bp).connect(gn).connect(out); n.start(when); n.stop(when + 0.08);
+  const r = a.createOscillator(); r.type = 'triangle';
+  r.frequency.setValueAtTime(1900, when); r.frequency.exponentialRampToValueAtTime(1500, when + 0.06);
+  const gr = a.createGain(); env(gr, when, 0.45, 0.001, 0.07);
+  r.connect(gr).connect(out); r.start(when); r.stop(when + 0.1);
+  const t = a.createOscillator(); t.type = 'sine';
+  t.frequency.setValueAtTime(190, when); t.frequency.exponentialRampToValueAtTime(110, when + 0.08);
+  const gt = a.createGain(); env(gt, when, 0.5, 0.002, 0.09);
+  t.connect(gt).connect(out); t.start(when); t.stop(when + 0.12);
+}
+// Low, soft tone: different pitch and timbre from the click
+function tone(when) {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine'; o.frequency.value = 250; env(g, when, 0.35, 0.012, 0.14);
+  o.connect(g).connect(out); o.start(when); o.stop(when + 0.2);
+}
+function events(c) {
+  if (!c.sound) return [];
+  const m = TC + c.offset, ev = [{ t: m, kind: 'clack' }];
+  if (c.context !== 'none') for (const d of FLANKS) ev.push({ t: m + d, kind: c.context === 'clicks' ? 'clack' : 'tone' });
+  return ev;
+}
+function latency() { const a = audio(); return (a.outputLatency || 0) + (a.baseLatency || 0); }
+
+/* ---------- picture ---------- */
+const cv = document.getElementById('cv');
+function draw(t) {
+  const dpr = window.devicePixelRatio || 1, rc = cv.getBoundingClientRect();
+  const W = Math.round(rc.width * dpr), H = Math.round(rc.height * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const p = Math.min(Math.max(t / DUR, 0), 1), cx = W / 2, cy = H / 2, A = W * 0.36, r = H * 0.075;
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--disc').trim();
+  for (const x of [cx - A + 2 * A * p, cx + A - 2 * A * p]) { g.beginPath(); g.arc(x, cy, r, 0, Math.PI * 2); g.fill(); }
+}
+
+/* ---------- timeline ---------- */
+const tl = document.getElementById('tl');
+function drawTimeline(ev) {
+  const pct = t => (100 * Math.min(Math.max(t, 0), DUR) / DUR) + '%';
+  tl.innerHTML = `<div class="track"></div><div class="mark overlap" style="left:${pct(TC)}"></div><div class="lbl" style="left:${pct(TC)}">overlap</div>` +
+    ev.filter(e => e.t >= 0 && e.t <= DUR).map(e => `<div class="mark ${e.kind}" style="left:${pct(e.t)}"></div>`).join('') +
+    `<div class="head" id="tl-head" style="left:0%"></div>`;
+}
+
+/* ---------- play one clip ---------- */
+let current = null;
+function play(c, withTimeline) {
+  return new Promise(done => {
+    if (current) { cancelAnimationFrame(current.raf); current.done(); }
+    const a = audio(), t0 = a.currentTime + LEAD + 0.05;
+    for (const e of events(c)) (e.kind === 'clack' ? clack : tone)(t0 + e.t);
+    const lat = latency(), me = { raf: 0, done };
+    current = me;
+    if (withTimeline) drawTimeline(events(c));
+    const head = withTimeline ? document.getElementById('tl-head') : null;
+    const step = () => {
+      const t = a.currentTime - t0 - lat;      // picture follows the audio clock, minus output delay
+      draw(t);
+      if (head) head.style.left = (100 * Math.min(Math.max(t / DUR, 0), 1)) + '%';
+      if (t < DUR + HOLD) me.raf = requestAnimationFrame(step); else { current = null; done(); }
+    };
+    me.raf = requestAnimationFrame(step);
+  });
+}
+
+/* ---------- demo ---------- */
+const keyMap = { a: 'A', b: 'B', 1: 'late', 2: 'same' };
+function playDemo(id) {
+  document.querySelectorAll('[data-clip]').forEach(b => b.classList.toggle('on', b.dataset.clip === id));
+  play(CLIPS[id], true).then(() => document.querySelector(`[data-clip="${id}"]`).classList.remove('on'));
+}
+document.querySelectorAll('[data-clip]').forEach(b => b.addEventListener('click', () => playDemo(b.dataset.clip)));
+document.getElementById('soundCheck').onclick = () => clack(audio().currentTime + 0.05);
+const showTl = document.getElementById('showTl');
+showTl.addEventListener('change', () => tl.classList.toggle('hidden', !showTl.checked));
+
+/* ---------- experiment ---------- */
+let exp = null;
+const $ = id => document.getElementById(id);
+const vis = (id, on) => $(id).classList.toggle('hidden', !on);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+$('expStart').onclick = () => {
+  audio(); tl.classList.add('hidden');
+  const trials = []; for (const c of CONDITIONS) for (let k = 0; k < c.reps; k++) trials.push(c.id);
+  exp = { trials: shuffle(trials), i: 0, data: [], waiting: false };
+  vis('exp-intro', false); vis('exp-results', false); vis('exp-run', true); next();
+};
+async function next() {
+  exp.waiting = false; $('ansB').disabled = $('ansP').disabled = true;
+  $('exp-progress').textContent = `Clip ${exp.i + 1} of ${exp.trials.length}`;
+  draw(0); await new Promise(r => setTimeout(r, 500));
+  await play(CLIPS[exp.trials[exp.i]], false);
+  exp.waiting = true; $('ansB').disabled = $('ansP').disabled = false;
+  $('exp-progress').textContent = `Clip ${exp.i + 1} of ${exp.trials.length}: did they bounce or pass through?`;
+}
+function answer(bounced) {
+  if (!exp || !exp.waiting) return;
+  exp.data.push({ trial: exp.i + 1, condition: exp.trials[exp.i], bounced: bounced ? 1 : 0 });
+  exp.i++; exp.i < exp.trials.length ? next() : finish();
+}
+$('ansB').onclick = () => answer(true); $('ansP').onclick = () => answer(false);
+function finish() {
+  exp.waiting = false; vis('exp-run', false); vis('exp-results', true);
+  const pctOf = id => { const d = exp.data.filter(x => x.condition === id); return Math.round(100 * d.filter(x => x.bounced).length / d.length); };
+  $('exp-table').innerHTML = '<tr><th>Clip</th><th>Bounced</th><th style="width:40%">% bounced</th></tr>' + CONDITIONS.map(c => {
+    const d = exp.data.filter(x => x.condition === c.id), b = d.filter(x => x.bounced).length, p = pctOf(c.id);
+    return `<tr><td>${c.label}</td><td>${b} of ${d.length}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="width:${p}%"></div>${p}%</div></td></tr>`;
+  }).join('');
+  $('exp-summary').textContent = `Bounce on ${pctOf('A')}% of silent clips and ${pctOf('B')}% of clips with the click at the overlap.`;
+}
+$('expAgain').onclick = () => { vis('exp-results', false); vis('exp-intro', true); };
+$('copyRes').onclick = async () => {
+  const sum = CONDITIONS.map(c => { const d = exp.data.filter(x => x.condition === c.id); return `${c.label}: ${d.filter(x => x.bounced).length}/${d.length} bounced`; }).join('\n');
+  const rows = ['trial,condition,bounced', ...exp.data.map(d => `${d.trial},${d.condition},${d.bounced}`)].join('\n');
+  try { await navigator.clipboard.writeText(sum + '\n\n' + rows); $('copy-msg').textContent = 'Copied. Paste it into a note or spreadsheet.'; }
+  catch (e) { $('copy-msg').textContent = 'The browser blocked copying. Take a screenshot of the table instead.'; }
+};
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (location.hash === '#experiment') {
+    if (k === 'b') answer(true); if (k === 'p') answer(false); return;
+  }
+  if (keyMap[k]) playDemo(keyMap[k]);
+  else if (k === 's') clack(audio().currentTime + 0.05);
+  else if (k === 't') { showTl.checked = !showTl.checked; showTl.dispatchEvent(new Event('change')); }
+});
+
+/* ---------- views ---------- */
+function route() {
+  const v = location.hash === '#experiment' ? 'experiment' : 'demo';
+  vis('view-demo', v === 'demo'); vis('view-experiment', v === 'experiment');
+  $('nav-demo').setAttribute('aria-current', v === 'demo' ? 'page' : 'false');
+  $('nav-experiment').setAttribute('aria-current', v === 'experiment' ? 'page' : 'false');
+  if (v === 'experiment') tl.classList.add('hidden'); else tl.classList.toggle('hidden', !showTl.checked);
+  requestAnimationFrame(() => draw(0));
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('resize', () => { if (!current) draw(0); });
+drawTimeline([]); route();
+</script>
+</body>
+</html>
